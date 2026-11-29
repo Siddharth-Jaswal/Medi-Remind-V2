@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 
 export function ThemeToggle() {
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -15,21 +15,24 @@ export function ThemeToggle() {
 
   if (!mounted) return <div className="w-9 h-9" />;
 
+  const isDark = resolvedTheme === "dark";
+
   return (
     <button
-      onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-      className="p-2 rounded-full hover:bg-neutral-200 dark:hover:bg-neutral-800 transition-colors"
+      type="button"
+      onClick={() => setTheme(isDark ? "light" : "dark")}
+      className="p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       aria-label="Toggle theme"
     >
       <motion.div
         initial={false}
-        animate={{ rotate: theme === "dark" ? 0 : 180 }}
+        animate={{ rotate: isDark ? 0 : 180 }}
         transition={{ duration: 0.3, ease: "easeInOut" }}
       >
-        {theme === "dark" ? (
-          <Moon className="w-5 h-5 text-neutral-400 hover:text-white" />
+        {isDark ? (
+          <Moon className="w-5 h-5" />
         ) : (
-          <Sun className="w-5 h-5 text-amber-500" />
+          <Sun className="w-5 h-5 text-primary" />
         )}
       </motion.div>
     </button>
