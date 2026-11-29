@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useRef } from "react";
-import { UploadCloud, FileImage, Loader2, X, CheckCircle } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { UploadCloud, FileImage, Loader2, X, RotateCcw, ArrowLeft } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
@@ -16,6 +16,18 @@ export default function DragDropZone() {
   const [error, setError] = useState<string | null>(null);
   const [showTelegram, setShowTelegram] = useState(false);
   const [uploadPassword, setUploadPassword] = useState("");
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [confirmReupload, setConfirmReupload] = useState(false);
+
+  useEffect(() => {
+    if (!file || !file.type.startsWith("image/")) {
+      setPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
   
   const { user } = useAuth();
   const router = useRouter();
@@ -73,7 +85,14 @@ export default function DragDropZone() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to extract prescription.");
+        let message = "Could not read this prescription. Check your upload passcode and image clarity, then try again.";
+        try {
+          const errData = await response.json();
+          if (errData?.detail) message = errData.detail;
+        } catch {
+          // ignore non-JSON error
+        }
+        throw new Error(message);
       }
 
       const data = await response.json();
@@ -95,21 +114,32 @@ export default function DragDropZone() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ duration: 0.3 }}
-            className={`relative border-2 border-dashed rounded-2xl sm:rounded-3xl p-6 sm:p-12 text-center transition-colors cursor-pointer ${
+            className={`relative border-2 border-dashed rounded-2xl sm:rounded-3xl p-6 sm:p-12 text-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               isDragging
                 ? "border-primary bg-primary/5"
                 : "border-border bg-card hover:border-primary/50 hover:bg-secondary/50"
             }`}
+            role="button"
+            tabIndex={0}
+            aria-label="Upload prescription photo"
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
             onClick={() => fileInputRef.current?.click()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
           >
             <input
               type="file"
               ref={fileInputRef}
               onChange={handleFileSelect}
               accept="image/*"
+              capture="environment"
+              aria-label="Select prescription image"
               className="hidden"
             />
             <div className="flex flex-col items-center justify-center gap-3 sm:gap-4">
@@ -124,7 +154,12 @@ export default function DragDropZone() {
             </div>
             
             {error && (
-              <p className="text-destructive text-xs sm:text-sm mt-3 sm:mt-4 font-medium bg-destructive/10 inline-block px-3 sm:px-4 py-1.5 rounded-full">{error}</p>
+              <p
+                role="alert"
+                className="text-destructive text-xs sm:text-sm mt-3 sm:mt-4 font-medium bg-destructive/10 inline-block px-3 sm:px-4 py-1.5 rounded-full"
+              >
+                {error}
+              </p>
             )}
           </motion.div>
         ) : (
@@ -136,8 +171,8 @@ export default function DragDropZone() {
           >
             <div className="flex items-center gap-3 sm:gap-6 mb-6 sm:mb-8">
               <div className="h-16 w-16 sm:h-24 sm:w-24 rounded-xl sm:rounded-2xl bg-secondary overflow-hidden flex items-center justify-center shrink-0 border border-border shadow-inner">
-                {file.type.startsWith("image/") ? (
-                  <img src={URL.createObjectURL(file)} alt="Preview" className="w-full h-full object-cover" />
+                {previewUrl ? (
+                  <img src={previewUrl} alt="Uploaded prescription preview" className="w-full h-full object-cover" />
                 ) : (
                   <FileImage className="w-8 h-8 sm:w-10 sm:h-10 text-muted-foreground" />
                 )}
@@ -148,43 +183,116 @@ export default function DragDropZone() {
               </div>
               {!isUploading && !result && (
                 <button
+                  type="button"
                   onClick={() => setFile(null)}
-                  className="p-2 sm:p-3 hover:bg-secondary rounded-full transition-colors border border-transparent hover:border-border shrink-0"
+                  aria-label="Remove selected prescription"
+                  title="Remove selected prescription"
+                  className="p-2 sm:p-3 hover:bg-secondary rounded-full transition-colors border border-transparent hover:border-border shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <X className="w-5 h-5 sm:w-6 sm:h-6 text-muted-foreground hover:text-foreground" />
                 </button>
               )}
+              {!isUploading && result && (
+                <div className="flex items-center gap-2 shrink-0">
+                  {showTelegram && (
+                    <button
+                      type="button"
+                      onClick={() => setShowTelegram(false)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-secondary text-secondary-foreground hover:bg-secondary/80 text-xs sm:text-sm font-medium border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                      Back
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReupload(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-secondary text-secondary-foreground hover:bg-secondary/80 text-xs sm:text-sm font-medium border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Re-upload
+                  </button>
+                </div>
+              )}
             </div>
 
+            {confirmReupload && result && (
+              <div
+                role="alertdialog"
+                aria-label="Confirm re-upload"
+                className="mb-4 sm:mb-6 p-3.5 sm:p-4 rounded-xl bg-secondary border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <p className="text-xs sm:text-sm font-medium text-foreground">
+                  Discard extracted medicines and upload a different prescription?
+                </p>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReupload(false)}
+                    className="px-3 py-1.5 rounded-lg bg-background border border-border text-xs sm:text-sm font-medium text-foreground hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmReupload(false);
+                      setResult(null);
+                      setShowTelegram(false);
+                      setError(null);
+                      setFile(null);
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-destructive text-destructive-foreground text-xs sm:text-sm font-semibold hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    Discard &amp; Re-upload
+                  </button>
+                </div>
+              </div>
+            )}
+
             {error && (
-              <div className="mb-4 sm:mb-6 p-3 sm:p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive font-medium text-xs sm:text-sm">
+              <div role="alert" className="mb-4 sm:mb-6 p-3 sm:p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive font-medium text-xs sm:text-sm">
                 {error}
               </div>
             )}
 
             {!result && !isUploading && (
               <div className="mb-4 sm:mb-6">
-                <label className="block text-xs sm:text-sm font-medium mb-1.5 sm:mb-2">Upload Password (Required)</label>
+                <label htmlFor="upload-password" className="block text-xs sm:text-sm font-medium mb-1.5 sm:mb-2">
+                  Upload Passcode (Required)
+                </label>
                 <input
+                  id="upload-password"
                   type="password"
-                  placeholder="Enter secret upload password..."
+                  placeholder="Enter your upload passcode..."
+                  aria-describedby="upload-password-hint"
                   value={uploadPassword}
                   onChange={(e) => setUploadPassword(e.target.value)}
-                  className="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !isUploading) {
+                      e.preventDefault();
+                      handleUpload();
+                    }
+                  }}
+                  className="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base rounded-xl border border-border bg-background focus:ring-2 focus:ring-ring focus:border-primary outline-none transition-all"
                 />
+                <p id="upload-password-hint" className="mt-1.5 text-xs text-muted-foreground">
+                  Enter the access passcode provided by your clinic or administrator to run prescription extraction.
+                </p>
               </div>
             )}
 
             {!result ? (
               <button
+                type="button"
                 onClick={handleUpload}
                 disabled={isUploading}
-                className="w-full py-3.5 sm:py-4 rounded-xl sm:rounded-2xl bg-primary text-primary-foreground font-bold hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-base sm:text-lg shadow-md"
+                className="w-full py-3.5 sm:py-4 rounded-xl sm:rounded-2xl bg-primary text-primary-foreground font-bold hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-base sm:text-lg shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {isUploading ? (
                   <>
                     <Loader2 className="w-5 h-5 animate-spin" />
-                    Extracting AI Magic...
+                    Reading prescription details...
                   </>
                 ) : (
                   "Process Prescription"
@@ -195,7 +303,8 @@ export default function DragDropZone() {
             ) : (
               <EditableMedicineTable 
                 prescriptionId={result.prescription_id} 
-                initialMedicines={result.medicines || []} 
+                initialMedicines={result.medicines || []}
+                imagePreviewUrl={previewUrl}
                 onComplete={() => {
                   if (user?.telegram_chat_id) {
                     router.push("/dashboard/history");
