@@ -21,6 +21,8 @@ const SAMPLE_SCHEDULE = [
   { time: "21:00", med: "Amoxicillin", dosage: "500mg", food: "After Food", duration: "5 days" },
 ];
 
+const CLINICAL_EASE = [0.16, 1, 0.3, 1] as const;
+
 export default function LandingPage() {
   const { token } = useAuth();
   const router = useRouter();
@@ -94,9 +96,9 @@ export default function LandingPage() {
         {/* Before / After Prescription-to-Schedule Preview */}
         <motion.section
           aria-label="Prescription to schedule preview"
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.15 }}
+          transition={{ duration: 0.55, delay: 0.1, ease: CLINICAL_EASE }}
           className="max-w-5xl mx-auto mt-12 sm:mt-16 w-full"
         >
           <div className="grid grid-cols-1 lg:grid-cols-11 gap-4 sm:gap-6 items-stretch">
@@ -123,9 +125,12 @@ export default function LandingPage() {
                 </div>
 
                 <ul className="space-y-3">
-                  {SAMPLE_PRESCRIPTION.map((item) => (
-                    <li
+                  {SAMPLE_PRESCRIPTION.map((item, idx) => (
+                    <motion.li
                       key={item.raw}
+                      initial={{ opacity: 0, x: -8 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.35, delay: 0.2 + idx * 0.06, ease: CLINICAL_EASE }}
                       className="p-3.5 rounded-xl bg-secondary/50 border border-border"
                     >
                       <p className="font-mono text-sm font-semibold text-foreground">
@@ -134,7 +139,7 @@ export default function LandingPage() {
                       <p className="font-mono text-xs text-muted-foreground mt-1">
                         {item.note}
                       </p>
-                    </li>
+                    </motion.li>
                   ))}
                 </ul>
               </div>
@@ -180,9 +185,12 @@ export default function LandingPage() {
                 </div>
 
                 <ul className="space-y-2.5">
-                  {SAMPLE_SCHEDULE.map((slot) => (
-                    <li
+                  {SAMPLE_SCHEDULE.map((slot, idx) => (
+                    <motion.li
                       key={`${slot.time}-${slot.med}`}
+                      initial={{ opacity: 0, x: 8 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.35, delay: 0.3 + idx * 0.06, ease: CLINICAL_EASE }}
                       className="flex items-center justify-between gap-3 p-3 rounded-xl bg-secondary/40 border border-border"
                     >
                       <div className="flex items-center gap-3 min-w-0">
@@ -210,7 +218,7 @@ export default function LandingPage() {
                       >
                         {slot.food}
                       </span>
-                    </li>
+                    </motion.li>
                   ))}
                 </ul>
               </div>
