@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
+import PrescriptionViewer from "./PrescriptionViewer";
 
 interface Medicine {
   id: string;
@@ -187,7 +188,9 @@ export default function EditableMedicineTable({
         return;
       }
 
-      toast.success("Medicines saved successfully");
+      toast.success(
+        `${payload.length} ${payload.length === 1 ? "medicine" : "medicines"} saved to your schedule`
+      );
       onComplete();
     } catch {
       const message = "Unable to reach the server. Your edits are still here—please try again.";
@@ -256,11 +259,11 @@ export default function EditableMedicineTable({
                 exit={{ opacity: 0, height: 0 }}
                 className="overflow-hidden"
               >
-                <div className="mt-2 rounded-2xl border border-border bg-background p-2">
-                  <img
+                <div className="mt-2 rounded-2xl border border-border bg-background p-2.5">
+                  <PrescriptionViewer
                     src={imagePreviewUrl}
                     alt="Uploaded prescription reference"
-                    className="w-full max-h-80 object-contain rounded-xl"
+                    maxHeightClass="max-h-80"
                   />
                 </div>
               </motion.div>
@@ -276,13 +279,11 @@ export default function EditableMedicineTable({
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 px-1">
               Original Prescription
             </p>
-            <div className="rounded-xl overflow-hidden bg-secondary/40 border border-border">
-              <img
-                src={imagePreviewUrl}
-                alt="Uploaded prescription reference"
-                className="w-full max-h-[460px] object-contain"
-              />
-            </div>
+            <PrescriptionViewer
+              src={imagePreviewUrl}
+              alt="Uploaded prescription reference"
+              maxHeightClass="max-h-[460px]"
+            />
           </aside>
         )}
 
@@ -539,6 +540,15 @@ export default function EditableMedicineTable({
           </div>
 
           <div className="sticky bottom-0 z-20 -mx-4 px-4 py-3 bg-card/95 backdrop-blur-md border-t border-border md:static md:mx-0 md:px-0 md:py-0 md:bg-transparent md:backdrop-blur-none md:border-t-0">
+            {medicines.length > 0 && !error && (
+              <p className="mb-2.5 text-xs text-muted-foreground text-center md:text-left">
+                Ready to schedule{" "}
+                <span className="font-semibold text-foreground">
+                  {medicines.length} {medicines.length === 1 ? "medicine" : "medicines"}
+                </span>{" "}
+                ({Array.from(new Set(medicines.map((m) => m.food_relation))).join(" · ")})
+              </p>
+            )}
             {error && (
               <div
                 role="alert"
