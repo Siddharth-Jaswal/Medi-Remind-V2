@@ -268,6 +268,12 @@ export default function HistoryPage() {
     )
   ).sort((a, b) => a.time.localeCompare(b.time));
 
+  const activeReminders = allReminders.filter((r) => Boolean(r.active));
+  const nowHHMM = new Date().toTimeString().slice(0, 5);
+  const nextTodayDose = activeReminders.find((r) => (r.time || "") >= nowHHMM);
+  const nextDose = nextTodayDose || activeReminders[0] || null;
+  const isNextDoseTomorrow = Boolean(nextDose && !nextTodayDose);
+
   const reminderGroups = [
     {
       label: "Morning",
@@ -321,7 +327,11 @@ export default function HistoryPage() {
               }`}
             >
               {activeTab === "reminders" && (
-                <motion.div layoutId="pillTab" className="absolute inset-0 bg-primary rounded-lg sm:rounded-xl shadow-md" />
+                <motion.div
+                  layoutId="pillTab"
+                  transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                  className="absolute inset-0 bg-primary rounded-lg sm:rounded-xl shadow-md"
+                />
               )}
               <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 relative z-10 shrink-0" />
               <span className="relative z-10 truncate">Reminders</span>
@@ -338,7 +348,11 @@ export default function HistoryPage() {
               }`}
             >
               {activeTab === "prescriptions" && (
-                <motion.div layoutId="pillTab" className="absolute inset-0 bg-primary rounded-lg sm:rounded-xl shadow-md" />
+                <motion.div
+                  layoutId="pillTab"
+                  transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                  className="absolute inset-0 bg-primary rounded-lg sm:rounded-xl shadow-md"
+                />
               )}
               <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 relative z-10 shrink-0" />
               <span className="relative z-10 truncate">Prescriptions</span>
@@ -355,7 +369,11 @@ export default function HistoryPage() {
               }`}
             >
               {activeTab === "settings" && (
-                <motion.div layoutId="pillTab" className="absolute inset-0 bg-primary rounded-lg sm:rounded-xl shadow-md" />
+                <motion.div
+                  layoutId="pillTab"
+                  transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                  className="absolute inset-0 bg-primary rounded-lg sm:rounded-xl shadow-md"
+                />
               )}
               <Settings className="w-3.5 h-3.5 sm:w-4 sm:h-4 relative z-10 shrink-0" />
               <span className="relative z-10 truncate">Settings</span>
@@ -401,6 +419,29 @@ export default function HistoryPage() {
                     </div>
                   ) : (
                     <div className="space-y-6">
+                      {nextDose ? (
+                        <div className="rounded-2xl bg-secondary/60 border border-border px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="font-mono text-sm font-bold text-primary bg-primary/10 px-2.5 py-1 rounded-lg shrink-0">
+                              {nextDose.time}
+                            </span>
+                            <p className="text-xs sm:text-sm text-foreground font-medium truncate">
+                              {isNextDoseTomorrow ? "All doses complete today · Next tomorrow: " : "Next dose: "}
+                              <span className="font-bold">{nextDose.medicineName}</span>{" "}
+                              <span className="text-muted-foreground">
+                                ({nextDose.dosage} · {nextDose.food})
+                              </span>
+                            </p>
+                          </div>
+                          <span className="text-xs font-semibold text-muted-foreground shrink-0">
+                            {activeReminders.length} of {allReminders.length} active
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="rounded-2xl bg-secondary/40 border border-border px-4 sm:px-5 py-3 text-xs sm:text-sm text-muted-foreground">
+                          All {allReminders.length} reminders are currently paused. Toggle a switch below to resume alerts.
+                        </div>
+                      )}
                       {reminderGroups.map((group) => (
                         <section key={group.label} aria-label={`${group.label} reminders`} className="space-y-3">
                           <div className="flex items-center justify-between px-1">
@@ -444,13 +485,15 @@ export default function HistoryPage() {
                                     aria-checked={Boolean(r.active)}
                                     aria-label={`Toggle ${r.time} reminder for ${r.medicineName}`}
                                     onClick={() => toggleReminder(r.id)}
-                                    className={`w-11 sm:w-12 h-6 sm:h-7 rounded-full flex items-center p-0.5 sm:p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                                      r.active ? "bg-primary" : "bg-muted-foreground/30"
+                                    className={`w-11 sm:w-12 h-6 sm:h-7 rounded-full flex items-center p-0.5 sm:p-1 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                                      r.active ? "bg-primary justify-end" : "bg-muted-foreground/30 justify-start"
                                     }`}
                                   >
-                                    <div className={`w-5 h-5 bg-card rounded-full shadow-md transform transition-transform ${
-                                      r.active ? "translate-x-5" : "translate-x-0"
-                                    }`} />
+                                    <motion.div
+                                      layout
+                                      transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                                      className="w-5 h-5 bg-card rounded-full shadow-md"
+                                    />
                                   </button>
                                   <button
                                     type="button"
