@@ -31,7 +31,22 @@ export default function LoginPage() {
         }),
       });
 
-      if (!res.ok) throw new Error("Invalid email or password");
+      if (!res.ok) {
+        if (res.status === 401) {
+          throw new Error("Invalid email or password.");
+        }
+        if (res.status >= 500) {
+          throw new Error("The server is temporarily unavailable. Please try again in a moment.");
+        }
+        let message = "Unable to sign in. Please try again.";
+        try {
+          const errData = await res.json();
+          if (errData?.detail) message = errData.detail;
+        } catch {
+          // ignore non-JSON error
+        }
+        throw new Error(message);
+      }
 
       const data = await res.json();
       login(data.access_token, data.user);
@@ -45,7 +60,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col transition-colors duration-300">
       <nav className="p-4 sm:p-6 flex justify-between items-center absolute w-full top-0">
-        <Link href="/" className="flex items-center gap-2 font-bold text-lg sm:text-xl tracking-tight">
+        <Link href="/" className="flex items-center gap-2 font-bold text-lg sm:text-xl tracking-tight rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <div className="p-1.5 bg-primary/10 rounded-lg">
             <Pill className="text-primary w-5 h-5" />
           </div>
@@ -66,37 +81,41 @@ export default function LoginPage() {
           </div>
 
           {error && (
-            <div className="bg-destructive/10 border border-destructive/20 text-destructive px-4 py-3 rounded-xl mb-6 text-sm">
+            <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive px-4 py-3 rounded-xl mb-6 text-sm">
               {error}
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-sm font-medium text-foreground mb-1.5">Email</label>
+              <label htmlFor="login-email" className="block text-sm font-medium text-foreground mb-1.5">Email</label>
               <div className="relative">
                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                 <input 
+                  id="login-email"
                   type="email" 
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={e => setEmail(e.target.value)}
-                  className="w-full bg-secondary border border-border rounded-xl py-3 pl-12 pr-4 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                  className="w-full bg-secondary border border-border rounded-xl py-3 pl-12 pr-4 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-all"
                   placeholder="you@example.com"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-foreground mb-1.5">Password</label>
+              <label htmlFor="login-password" className="block text-sm font-medium text-foreground mb-1.5">Password</label>
               <div className="relative">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                 <input 
+                  id="login-password"
                   type="password" 
+                  autoComplete="current-password"
                   required
                   value={password}
                   onChange={e => setPassword(e.target.value)}
-                  className="w-full bg-secondary border border-border rounded-xl py-3 pl-12 pr-4 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                  className="w-full bg-secondary border border-border rounded-xl py-3 pl-12 pr-4 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-all"
                   placeholder="••••••••"
                 />
               </div>
@@ -105,7 +124,7 @@ export default function LoginPage() {
             <button 
               type="submit" 
               disabled={isLoading}
-              className="w-full bg-primary text-primary-foreground py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity disabled:opacity-50 mt-4 shadow-md"
+              className="w-full bg-primary text-primary-foreground py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity disabled:opacity-50 mt-4 shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : (
                 <>Sign In <ArrowRight className="w-5 h-5" /></>
@@ -114,8 +133,8 @@ export default function LoginPage() {
           </form>
 
           <p className="text-center mt-8 text-muted-foreground text-sm">
-            Don't have an account?{" "}
-            <Link href="/register" className="text-primary font-semibold hover:underline">
+            Don&apos;t have an account?{" "}
+            <Link href="/register" className="text-primary font-semibold hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               Create one
             </Link>
           </p>
